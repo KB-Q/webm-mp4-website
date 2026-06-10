@@ -67,6 +67,29 @@ for v1**.
   trivially bypassable. This is an accepted tradeoff for v1; messaging is gentle, not a
   hard wall. A server-enforced limit would require accounts (deferred).
 
+### Implementation finding (2026-06-10): multi-threaded core unusable; single-threaded is the v1 default
+During implementation, the multi-threaded core (`@ffmpeg/core-mt`) was found to **hang
+at `frame=1`** during libx264 encoding — its pthread workers stall and the encode never
+progresses. This was verified to be **not** an isolation problem (`crossOriginIsolated`
+was `true`) and **not** a headless-test artifact:
+- Reproduced in **headed, real Google Chrome** (not just Playwright's headless shell).
+- Reproduced on `core-mt` **0.12.6 and latest 0.12.10**.
+- Reproduced with a **real 584 KB screen-capture `.webm`** (0% progress, timeout).
+- Forcing `-threads 1` on the mt core finished but logged `Aborted()` — pinning the
+  fault to the mt pthread path specifically.
+
+By contrast, the **single-threaded core (`@ffmpeg/core`) converted the same real file to
+a valid, faststart H.264 MP4 in ~6.2 s** (atoms `ftyp`/`moov`/`mdat`/`avc1` confirmed).
+
+**Decision:** Ship **single-threaded as the reliable v1 default.** The multi-threaded
+code path is **retained but gated** behind a runtime verification probe (load mt, run a
+trivial timed encode; if it doesn't complete, terminate and fall back to st). If a fixed
+mt core is published later, it activates automatically with no code change. Consequence:
+the page **no longer strictly requires** cross-origin isolation to function, though the
+`COOP`/`COEP: credentialless` headers are kept so the gated mt path can be re-enabled and
+so isolation is available if/when it helps. This supersedes the "multi-threaded for speed"
+framing in §3's "Resolved key tension" and the §5 engine row below.
+
 ---
 
 ## 4. Target Platforms
