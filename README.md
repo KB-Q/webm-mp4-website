@@ -42,6 +42,22 @@ headers above.
 Set `VITE_ADSENSE_CLIENT` (e.g. `ca-pub-XXXXXXXXXXXXXXXX`) at build time to activate
 AdSense. Without it, ad slots render as inert placeholders.
 
+There are four ad placements, defined in [src/ui/app.ts](src/ui/app.ts):
+
+- **`ad-top`, `ad-bottom`** — responsive in-content units above/below the converter card.
+  Always visible.
+- **`ad-rail-left`, `ad-rail-right`** — 300×600 "side rail" units in the left/right
+  gutters. These follow Google's side-rail guidance: they only render at viewport
+  widths **≥ 1200px** (`--rail` media query in [src/styles/app.css](src/styles/app.css)).
+  Below that — tablet, mobile, portrait — the rail container is `display:none`, so **no
+  ad request fires** and impressions stay viewable (policy-compliant). The rails reserve
+  600px of height to avoid layout shift (CLS).
+
+`pushAd()` injects each `<ins class="adsbygoogle">` unit and uses `window.matchMedia`
+so rail units are only requested while the wide breakpoint is active. When wiring real
+AdSense, replace the `data-ad-slot` values (currently the container ids) with your actual
+ad-unit slot ids.
+
 ## Browser support
 
 Targets modern Chromium-based browsers. Falls back to the slower single-threaded core
