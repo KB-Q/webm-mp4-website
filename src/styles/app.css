@@ -16,6 +16,8 @@
     grid-template-columns: minmax(160px, 300px) minmax(0, 760px) minmax(160px, 300px);
     align-items: start;
     justify-items: stretch;
+    /* Tracks max out at ~1424px; center them so wide screens don't lean left. */
+    justify-content: center;
     gap: 32px;
     padding-top: 48px;
   }
