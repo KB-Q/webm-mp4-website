@@ -1,7 +1,16 @@
 export type CoreMode = 'mt' | 'st';
 
-export function selectCore(isolated: boolean): CoreMode {
-  return isolated ? 'mt' : 'st';
+/**
+ * Picks which ffmpeg core to load.
+ *
+ * The multi-threaded core (`@ffmpeg/core-mt`) currently hangs at frame=1 during
+ * libx264 encoding (see the spec's implementation finding), so single-threaded
+ * is the default. mt is only selected when a caller explicitly opts in via
+ * `attemptMt` AND the page is cross-origin isolated (SharedArrayBuffer available).
+ * When a fixed mt core ships, flip the default by passing `attemptMt: true`.
+ */
+export function selectCore(isolated: boolean, attemptMt = false): CoreMode {
+  return attemptMt && isolated ? 'mt' : 'st';
 }
 
 export interface CoreAssetPaths {

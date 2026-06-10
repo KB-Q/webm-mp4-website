@@ -2,11 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { selectCore, coreAssetPaths } from '../src/engine/coreSelection';
 
 describe('selectCore', () => {
-  it('chooses multi-threaded when cross-origin isolated', () => {
-    expect(selectCore(true)).toBe('mt');
-  });
-  it('falls back to single-threaded when not isolated', () => {
+  // The mt core currently hangs at frame=1 (see spec implementation finding),
+  // so st is the default. mt is only chosen when explicitly attempted AND the
+  // page is cross-origin isolated.
+  it('defaults to single-threaded (mt not attempted)', () => {
+    expect(selectCore(true)).toBe('st');
     expect(selectCore(false)).toBe('st');
+  });
+  it('chooses multi-threaded only when attempted and isolated', () => {
+    expect(selectCore(true, true)).toBe('mt');
+  });
+  it('stays single-threaded when mt attempted but not isolated', () => {
+    expect(selectCore(false, true)).toBe('st');
   });
 });
 
