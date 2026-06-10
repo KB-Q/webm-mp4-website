@@ -6,9 +6,13 @@ const require = createRequire(import.meta.url);
 const root = process.cwd();
 
 function distDir(pkg) {
-  // These packages don't export package.json, but their main entry ("." export)
-  // resolves to dist/umd/ffmpeg-core.js — exactly the directory we want.
-  return dirname(require.resolve(pkg));
+  // Vite spawns the ffmpeg worker as a *module* worker, where importScripts is
+  // unavailable — so the worker loads the core via `await import(coreURL)` and
+  // reads `.default`. Only the ESM core build has that default export, so we must
+  // vendor dist/esm (not dist/umd). require.resolve(pkg) lands on the umd entry;
+  // swap in the sibling esm directory.
+  const umd = dirname(require.resolve(pkg));
+  return umd.replace(/(\/|\\)umd$/, '$1esm');
 }
 
 function copyCore(pkg, subdir, files) {
